@@ -5,6 +5,7 @@ import {
   Image,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -21,6 +22,7 @@ export default function RecipeListScreen({ navigation }) {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
 
   const loadRecipes = useCallback(async () => {
     setLoading(true);
@@ -38,6 +40,12 @@ export default function RecipeListScreen({ navigation }) {
   useEffect(() => {
     loadRecipes();
   }, [loadRecipes]);
+
+  // Büyük/küçük harfe duyarsız arama
+  const query = search.trim().toLocaleLowerCase('tr-TR');
+  const filteredRecipes = recipes.filter((recipe) =>
+    recipe.name.toLocaleLowerCase('tr-TR').includes(query)
+  );
 
   const renderRecipeCard = ({ item }) => {
     const badgeColors = DIFFICULTY_STYLES[item.difficulty] || {
@@ -98,8 +106,16 @@ export default function RecipeListScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Tarif ara..."
+        placeholderTextColor="#94A3B8"
+        value={search}
+        onChangeText={setSearch}
+        autoCorrect={false}
+      />
       <FlatList
-        data={recipes}
+        data={filteredRecipes}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderRecipeCard}
         contentContainerStyle={styles.listContent}
@@ -112,6 +128,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8FAFC',
+  },
+  searchInput: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: '#0F172A',
   },
   listContent: {
     padding: 16,
