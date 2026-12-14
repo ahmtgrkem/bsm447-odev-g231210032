@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   Image,
   SectionList,
   StyleSheet,
@@ -40,9 +41,23 @@ export default function SavedMenuScreen({ navigation }) {
     })).filter((section) => section.data.length > 0);
   }, [savedItems]);
 
-  const handleRemove = async (recipeId) => {
-    const updated = await removeRecipeFromMenu(recipeId);
-    setSavedItems(updated);
+  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı
+  const handleRemove = (item) => {
+    Alert.alert(
+      'Emin misiniz?',
+      `"${item.name}" haftalık menünüzden çıkarılsın mı?`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Çıkar',
+          style: 'destructive',
+          onPress: async () => {
+            const updated = await removeRecipeFromMenu(item.id);
+            setSavedItems(updated);
+          },
+        },
+      ]
+    );
   };
 
   if (sections.length === 0) {
@@ -89,7 +104,7 @@ export default function SavedMenuScreen({ navigation }) {
             </View>
             <TouchableOpacity
               style={styles.deleteButton}
-              onPress={() => handleRemove(item.id)}
+              onPress={() => handleRemove(item)}
             >
               <Ionicons name="trash-outline" size={20} color="#DC2626" />
             </TouchableOpacity>

@@ -1,6 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
+  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -50,9 +51,23 @@ export default function RecipeDetailScreen({ route }) {
     setModalVisible(false);
   };
 
-  const handleRemove = async () => {
-    await removeRecipeFromMenu(recipe.id);
-    setSavedDay(null);
+  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı
+  const handleRemove = () => {
+    Alert.alert(
+      'Emin misiniz?',
+      `"${recipe.name}" haftalık menünüzden çıkarılsın mı?`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Çıkar',
+          style: 'destructive',
+          onPress: async () => {
+            await removeRecipeFromMenu(recipe.id);
+            setSavedDay(null);
+          },
+        },
+      ]
+    );
   };
 
   const savedDayLabel =
