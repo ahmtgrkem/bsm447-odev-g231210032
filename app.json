@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bsm447-odev-g231210032",
+    "name": "Öğle Menüm",
     "slug": "bsm447-odev-g231210032",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,8 +10,9 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.ahmetgorkem.oglemenum",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EA580C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

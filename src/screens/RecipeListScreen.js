@@ -119,6 +119,14 @@ export default function RecipeListScreen({ navigation }) {
         keyExtractor={(item) => String(item.id)}
         renderItem={renderRecipeCard}
         contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <View style={styles.emptySearch}>
+            <Text style={styles.emptySearchText}>
+              Aramanızla eşleşen tarif bulunamadı.
+            </Text>
+          </View>
+        }
       />
     </View>
   );
@@ -227,5 +235,14 @@ const styles = StyleSheet.create({
   retryText: {
     color: '#FFFFFF',
     fontWeight: '600',
+  },
+  emptySearch: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  emptySearchText: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
   },
 });
