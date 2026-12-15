@@ -44,7 +44,9 @@ export default function RecipeListScreen({ navigation }) {
   // Büyük/küçük harfe duyarsız arama
   const query = search.trim().toLocaleLowerCase('tr-TR');
   const filteredRecipes = recipes.filter((recipe) =>
-    recipe.name.toLocaleLowerCase('tr-TR').includes(query)
+    String(recipe?.name || '')
+      .toLocaleLowerCase('tr-TR')
+      .includes(query)
   );
 
   const renderRecipeCard = ({ item }) => {

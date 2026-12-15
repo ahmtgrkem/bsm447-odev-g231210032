@@ -132,14 +132,14 @@ export default function RecipeDetailScreen({ route }) {
         </View>
 
         <Text style={styles.sectionTitle}>Malzemeler</Text>
-        {recipe.ingredients.map((ingredient, index) => (
+        {(recipe.ingredients || []).map((ingredient, index) => (
           <Text key={`${index}-${ingredient}`} style={styles.listItem}>
             • {ingredient}
           </Text>
         ))}
 
         <Text style={styles.sectionTitle}>Yapılışı</Text>
-        {recipe.instructions.map((step, index) => (
+        {(recipe.instructions || []).map((step, index) => (
           <Text key={`${index}-${step}`} style={styles.listItem}>
             {index + 1}. {step}
           </Text>
