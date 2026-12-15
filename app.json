@@ -2,6 +2,7 @@
   "expo": {
     "name": "Öğle Menüm",
     "slug": "bsm447-odev-g231210032",
+    "owner": "ahmtgrkem",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -24,6 +25,11 @@
     "plugins": [
       "expo-font",
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3c7e2019-7367-4f39-a906-d5b975861552"
+      }
+    }
   }
 }
