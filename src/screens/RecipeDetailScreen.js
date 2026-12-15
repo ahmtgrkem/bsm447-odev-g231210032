@@ -1,7 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 
 import { formatTotalTime } from '../api/recipesApi';
+import ConfirmModal from '../components/ConfirmModal';
 import DayPickerModal from '../components/DayPickerModal';
 import {
   WEEK_DAYS,
@@ -25,6 +25,7 @@ export default function RecipeDetailScreen({ route }) {
   const recipe = route?.params?.recipe;
   const [savedDay, setSavedDay] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
 
   const syncSavedState = useCallback(async () => {
     if (!recipe?.id) return;
@@ -52,23 +53,11 @@ export default function RecipeDetailScreen({ route }) {
     setModalVisible(false);
   };
 
-  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı
-  const handleRemove = () => {
-    Alert.alert(
-      'Emin misiniz?',
-      `"${recipe.name}" haftalık menünüzden çıkarılsın mı?`,
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        {
-          text: 'Çıkar',
-          style: 'destructive',
-          onPress: async () => {
-            await removeRecipeFromMenu(recipe.id);
-            setSavedDay(null);
-          },
-        },
-      ]
-    );
+  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı ("Vazgeç"te kayıt kalır)
+  const handleConfirmRemove = async () => {
+    await removeRecipeFromMenu(recipe.id);
+    setSavedDay(null);
+    setConfirmVisible(false);
   };
 
   const savedDayLabel =
@@ -111,9 +100,11 @@ export default function RecipeDetailScreen({ route }) {
                   styles.removeButton,
                   pressed && styles.pressed,
                 ]}
-                onPress={handleRemove}
+                onPress={() => setConfirmVisible(true)}
               >
-                <Text style={styles.removeButtonText}>Çıkar</Text>
+                <Text style={styles.removeButtonText}>
+                  Kaydedilenlerden Çıkar
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -174,6 +165,16 @@ export default function RecipeDetailScreen({ route }) {
         selectedDay={savedDay}
         onSelectDay={handleSelectDay}
         onClose={() => setModalVisible(false)}
+      />
+
+      <ConfirmModal
+        visible={confirmVisible}
+        title="Emin misiniz?"
+        message={`"${recipe.name}" haftalık menünüzden çıkarılsın mı?`}
+        cancelText="Vazgeç"
+        confirmText="Çıkar"
+        onCancel={() => setConfirmVisible(false)}
+        onConfirm={handleConfirmRemove}
       />
     </ScrollView>
   );
@@ -262,9 +263,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   removeButton: {
-    paddingHorizontal: 18,
+    flex: 1.3,
     backgroundColor: colors.dangerSoft,
     paddingVertical: 10,
+    paddingHorizontal: 10,
     borderRadius: radius.sm,
     alignItems: 'center',
   },

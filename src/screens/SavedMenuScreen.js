@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   SectionList,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 
 import { formatTotalTime } from '../api/recipesApi';
+import ConfirmModal from '../components/ConfirmModal';
 import {
   WEEK_DAYS,
   getSavedMenu,
@@ -21,6 +21,7 @@ import { colors, radius, spacing } from '../theme';
 
 export default function SavedMenuScreen({ navigation }) {
   const [savedItems, setSavedItems] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const loadSaved = useCallback(async () => {
     const items = await getSavedMenu();
@@ -36,29 +37,18 @@ export default function SavedMenuScreen({ navigation }) {
   // K02: Kaydedilenler ekranı tarifleri haftanın gününe göre gruplar
   const sections = useMemo(() => {
     return WEEK_DAYS.map((day) => ({
-      title: `${day.label}`,
+      title: `${day.label} (${day.key})`,
       shortKey: day.key,
       data: savedItems.filter((item) => item.assignedDay === day.key),
     })).filter((section) => section.data.length > 0);
   }, [savedItems]);
 
-  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı
-  const handleRemove = (item) => {
-    Alert.alert(
-      'Emin misiniz?',
-      `"${item.name}" haftalık menünüzden çıkarılsın mı?`,
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        {
-          text: 'Çıkar',
-          style: 'destructive',
-          onPress: async () => {
-            const updated = await removeRecipeFromMenu(item.id);
-            setSavedItems(updated);
-          },
-        },
-      ]
-    );
+  // Ek Kural #4: Kaydedilenlerden çıkarırken "Emin misiniz?" onayı ("Vazgeç"te kayıt kalır)
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    const updated = await removeRecipeFromMenu(pendingDelete.id);
+    setSavedItems(updated);
+    setPendingDelete(null);
   };
 
   if (sections.length === 0) {
@@ -87,6 +77,11 @@ export default function SavedMenuScreen({ navigation }) {
         keyExtractor={(item) => String(item.id)}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <Text style={styles.summaryText}>
+            {sections.length} gün · {savedItems.length} tarif planlandı
+          </Text>
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
@@ -97,33 +92,52 @@ export default function SavedMenuScreen({ navigation }) {
           </View>
         )}
         renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('Detay', { recipe: item })}
-          >
-            <Image source={{ uri: item.image }} style={styles.thumbnail} />
-            <View style={styles.rowBody}>
-              <Text style={styles.recipeName} numberOfLines={2}>
-                {item.name}
-              </Text>
-              <Text style={styles.recipeMeta}>
-                {item.difficulty} · {formatTotalTime(item)}
-              </Text>
-            </View>
+          <View style={styles.row}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.rowMain,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => navigation.navigate('Detay', { recipe: item })}
+            >
+              <Image source={{ uri: item.image }} style={styles.thumbnail} />
+              <View style={styles.rowBody}>
+                <Text style={styles.recipeName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.recipeMeta}>
+                  {item.difficulty} · {formatTotalTime(item)}
+                </Text>
+              </View>
+            </Pressable>
             <Pressable
               style={({ pressed }) => [
                 styles.deleteButton,
                 pressed && styles.pressed,
               ]}
-              onPress={() => handleRemove(item)}
+              onPress={() => setPendingDelete(item)}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`${item.name} kaydını çıkar`}
             >
               <Ionicons name="trash-outline" size={18} color={colors.danger} />
             </Pressable>
-          </Pressable>
+          </View>
         )}
+      />
+
+      <ConfirmModal
+        visible={Boolean(pendingDelete)}
+        title="Emin misiniz?"
+        message={
+          pendingDelete
+            ? `"${pendingDelete.name}" haftalık menünüzden çıkarılsın mı?`
+            : ''
+        }
+        cancelText="Vazgeç"
+        confirmText="Çıkar"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={handleConfirmDelete}
       />
     </View>
   );
@@ -137,6 +151,11 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
+  },
+  summaryText: {
+    marginTop: spacing.xs,
+    fontSize: 13,
+    color: colors.textSecondary,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -163,6 +182,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
+  },
+  rowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   thumbnail: {
     width: 64,

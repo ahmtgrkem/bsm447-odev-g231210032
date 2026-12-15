@@ -17,7 +17,10 @@ export default function DayPickerModal({
       onRequestClose={onClose}
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable
+          style={styles.sheet}
+          onPress={(e) => e?.stopPropagation?.()}
+        >
           <View style={styles.handle} />
           <Text style={styles.title}>Haftanın hangi günü?</Text>
           <Text style={styles.subtitle}>

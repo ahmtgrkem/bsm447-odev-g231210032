@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -12,10 +14,12 @@ import {
 } from 'react-native';
 
 import { fetchLunchRecipes, formatTotalTime } from '../api/recipesApi';
+import { getSavedMenu } from '../storage/menuStorage';
 import { colors, radius, spacing } from '../theme';
 
 export default function RecipeListScreen({ navigation }) {
   const [recipes, setRecipes] = useState([]);
+  const [savedDaysById, setSavedDaysById] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
@@ -33,9 +37,24 @@ export default function RecipeListScreen({ navigation }) {
     }
   }, []);
 
+  const loadSavedDays = useCallback(async () => {
+    const saved = await getSavedMenu();
+    const map = {};
+    saved.forEach((item) => {
+      map[String(item.id)] = item.assignedDay;
+    });
+    setSavedDaysById(map);
+  }, []);
+
   useEffect(() => {
     loadRecipes();
   }, [loadRecipes]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadSavedDays();
+    }, [loadSavedDays])
+  );
 
   // Büyük/küçük harfe duyarsız arama
   const query = search.trim().toLocaleLowerCase('tr-TR');
@@ -47,6 +66,7 @@ export default function RecipeListScreen({ navigation }) {
 
   const renderRecipeRow = ({ item }) => {
     const dotColor = colors.difficulty[item.difficulty] || colors.textMuted;
+    const assignedDay = savedDaysById[String(item.id)];
 
     return (
       <Pressable
@@ -65,6 +85,12 @@ export default function RecipeListScreen({ navigation }) {
             </Text>
             <Text style={styles.metaDivider}>·</Text>
             <Text style={styles.timeText}>{formatTotalTime(item)}</Text>
+            {assignedDay ? (
+              <>
+                <Text style={styles.metaDivider}>·</Text>
+                <Text style={styles.savedDayText}>{assignedDay}</Text>
+              </>
+            ) : null}
           </View>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -108,7 +134,10 @@ export default function RecipeListScreen({ navigation }) {
           style={styles.searchIcon}
         />
         <TextInput
-          style={styles.searchInput}
+          style={[
+            styles.searchInput,
+            Platform.OS === 'web' && styles.webInputNoOutline,
+          ]}
           placeholder="Tarif ara..."
           placeholderTextColor={colors.textMuted}
           value={search}
@@ -171,6 +200,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  webInputNoOutline: {
+    outlineStyle: 'none',
+  },
   listContent: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
@@ -206,6 +238,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexWrap: 'wrap',
   },
   dot: {
     width: 7,
@@ -225,6 +258,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.peach,
     fontWeight: '600',
+  },
+  savedDayText: {
+    fontSize: 12,
+    color: colors.accentText,
+    fontWeight: '700',
   },
   separator: {
     height: 1,

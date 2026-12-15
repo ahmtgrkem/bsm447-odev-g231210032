@@ -31,7 +31,7 @@ export async function getSavedMenu() {
  */
 export async function getSavedRecipeEntry(recipeId) {
   const list = await getSavedMenu();
-  return list.find((item) => item.id === recipeId) || null;
+  return list.find((item) => String(item.id) === String(recipeId)) || null;
 }
 
 /**
@@ -39,7 +39,7 @@ export async function getSavedRecipeEntry(recipeId) {
  */
 export async function saveRecipeToDay(recipe, dayKey) {
   const list = await getSavedMenu();
-  const filtered = list.filter((item) => item.id !== recipe.id);
+  const filtered = list.filter((item) => String(item.id) !== String(recipe.id));
   const entry = {
     ...recipe,
     assignedDay: dayKey,
@@ -55,7 +55,7 @@ export async function saveRecipeToDay(recipe, dayKey) {
  */
 export async function removeRecipeFromMenu(recipeId) {
   const list = await getSavedMenu();
-  const updated = list.filter((item) => item.id !== recipeId);
+  const updated = list.filter((item) => String(item.id) !== String(recipeId));
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   return updated;
 }
