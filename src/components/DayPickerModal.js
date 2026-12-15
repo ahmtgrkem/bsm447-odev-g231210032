@@ -1,6 +1,7 @@
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WEEK_DAYS } from '../storage/menuStorage';
+import { colors, radius, spacing } from '../theme';
 
 export default function DayPickerModal({
   visible,
@@ -12,23 +13,28 @@ export default function DayPickerModal({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={onClose}
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <Text style={styles.title}>Hangi güne eklensin?</Text>
+          <View style={styles.handle} />
+          <Text style={styles.title}>Haftanın hangi günü?</Text>
           <Text style={styles.subtitle}>
-            Tarifi öğle yemeği menünüzde görmek istediğiniz günü seçin.
+            Tarifi öğle menünüzde görmek istediğiniz günü seçin.
           </Text>
 
           <View style={styles.daysGrid}>
             {WEEK_DAYS.map((day) => {
               const isSelected = selectedDay === day.key;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={day.key}
-                  style={[styles.dayChip, isSelected && styles.dayChipSelected]}
+                  style={({ pressed }) => [
+                    styles.dayChip,
+                    isSelected && styles.dayChipSelected,
+                    pressed && styles.pressed,
+                  ]}
                   onPress={() => onSelectDay(day.key)}
                 >
                   <Text
@@ -42,19 +48,25 @@ export default function DayPickerModal({
                   <Text
                     style={[
                       styles.dayLabel,
-                      isSelected && styles.dayTextSelected,
+                      isSelected && styles.dayLabelSelected,
                     ]}
                   >
                     {day.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </View>
 
-          <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.cancelButton,
+              pressed && styles.pressed,
+            ]}
+            onPress={onClose}
+          >
             <Text style={styles.cancelText}>Vazgeç</Text>
-          </TouchableOpacity>
+          </Pressable>
         </Pressable>
       </Pressable>
     </Modal>
@@ -64,68 +76,83 @@ export default function DayPickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'center',
-    padding: 24,
+    backgroundColor: 'rgba(43, 39, 36, 0.35)',
+    justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+    paddingBottom: spacing.xl,
+  },
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '600',
+    color: colors.text,
   },
   subtitle: {
     marginTop: 4,
     fontSize: 13,
-    color: '#64748B',
-    marginBottom: 16,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
   },
   daysGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   dayChip: {
     width: '31%',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surfaceMuted,
   },
   dayChipSelected: {
-    backgroundColor: '#EA580C',
-    borderColor: '#EA580C',
+    backgroundColor: colors.accent,
   },
   dayKey: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '600',
+    color: colors.text,
   },
   dayLabel: {
     marginTop: 2,
     fontSize: 11,
-    color: '#64748B',
+    color: colors.textSecondary,
   },
   dayTextSelected: {
-    color: '#FFFFFF',
+    color: colors.surface,
+  },
+  dayLabelSelected: {
+    color: colors.accentSoft,
   },
   cancelButton: {
-    marginTop: 16,
-    paddingVertical: 12,
+    marginTop: spacing.md,
+    paddingVertical: 13,
     alignItems: 'center',
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#475569',
+    color: colors.textSecondary,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

@@ -4,10 +4,10 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
+  Pressable,
   SectionList,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -17,6 +17,7 @@ import {
   getSavedMenu,
   removeRecipeFromMenu,
 } from '../storage/menuStorage';
+import { colors, radius, spacing } from '../theme';
 
 export default function SavedMenuScreen({ navigation }) {
   const [savedItems, setSavedItems] = useState([]);
@@ -35,8 +36,8 @@ export default function SavedMenuScreen({ navigation }) {
   // K02: Kaydedilenler ekranı tarifleri haftanın gününe göre gruplar
   const sections = useMemo(() => {
     return WEEK_DAYS.map((day) => ({
-      title: `${day.label} (${day.key})`,
-      dayKey: day.key,
+      title: `${day.label}`,
+      shortKey: day.key,
       data: savedItems.filter((item) => item.assignedDay === day.key),
     })).filter((section) => section.data.length > 0);
   }, [savedItems]);
@@ -63,7 +64,13 @@ export default function SavedMenuScreen({ navigation }) {
   if (sections.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="calendar-outline" size={56} color="#CBD5E1" />
+        <View style={styles.emptyIconWrap}>
+          <Ionicons
+            name="calendar-outline"
+            size={32}
+            color={colors.accentText}
+          />
+        </View>
         <Text style={styles.emptyTitle}>Henüz kayıt yok</Text>
         <Text style={styles.emptySubtitle}>
           Tarifler sekmesinden bir öğle yemeği seçip haftanın bir gününe
@@ -78,7 +85,9 @@ export default function SavedMenuScreen({ navigation }) {
       <SectionList
         sections={sections}
         keyExtractor={(item) => String(item.id)}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -88,27 +97,32 @@ export default function SavedMenuScreen({ navigation }) {
           </View>
         )}
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.8}
+          <Pressable
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             onPress={() => navigation.navigate('Detay', { recipe: item })}
           >
             <Image source={{ uri: item.image }} style={styles.thumbnail} />
-            <View style={styles.cardBody}>
+            <View style={styles.rowBody}>
               <Text style={styles.recipeName} numberOfLines={2}>
                 {item.name}
               </Text>
               <Text style={styles.recipeMeta}>
-                {formatTotalTime(item)} · {item.difficulty}
+                {item.difficulty} · {formatTotalTime(item)}
               </Text>
             </View>
-            <TouchableOpacity
-              style={styles.deleteButton}
+            <Pressable
+              style={({ pressed }) => [
+                styles.deleteButton,
+                pressed && styles.pressed,
+              ]}
               onPress={() => handleRemove(item)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name} kaydını çıkar`}
             >
-              <Ionicons name="trash-outline" size={20} color="#DC2626" />
-            </TouchableOpacity>
-          </TouchableOpacity>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            </Pressable>
+          </Pressable>
         )}
       />
     </View>
@@ -118,88 +132,100 @@ export default function SavedMenuScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.bg,
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 32,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xl,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
-    marginBottom: 8,
-    paddingHorizontal: 4,
+    alignItems: 'baseline',
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#0F172A',
+    color: colors.accentText,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
   },
   sectionCount: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#EA580C',
+    color: colors.textMuted,
   },
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    paddingVertical: 12,
   },
   thumbnail: {
     width: 64,
     height: 64,
-    borderRadius: 10,
-    backgroundColor: '#E2E8F0',
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
   },
-  cardBody: {
+  rowBody: {
     flex: 1,
-    marginLeft: 12,
-    gap: 4,
+    marginLeft: spacing.md,
+    marginRight: spacing.sm,
+    gap: 5,
   },
   recipeName: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '600',
+    color: colors.text,
   },
   recipeMeta: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#C2410C',
+    fontSize: 13,
+    color: colors.textSecondary,
   },
   deleteButton: {
-    padding: 8,
-    marginLeft: 8,
-    borderRadius: 10,
-    backgroundColor: '#FEF2F2',
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.dangerSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  separator: {
+    height: 1,
+    backgroundColor: colors.border,
   },
   emptyContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
+    padding: spacing.xl,
+  },
+  emptyIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyTitle: {
-    marginTop: 14,
+    marginTop: spacing.md,
     fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '600',
+    color: colors.text,
   },
   emptySubtitle: {
     marginTop: 6,
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  pressed: {
+    opacity: 0.65,
   },
 });

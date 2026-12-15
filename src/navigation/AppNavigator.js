@@ -6,6 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import RecipeDetailScreen from '../screens/RecipeDetailScreen';
 import RecipeListScreen from '../screens/RecipeListScreen';
 import SavedMenuScreen from '../screens/SavedMenuScreen';
+import { colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -14,18 +15,26 @@ function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        tabBarActiveTintColor: '#EA580C',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: colors.accentText,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#E2E8F0',
+          backgroundColor: colors.bg,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          elevation: 0,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
         },
         headerStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.bg,
         },
+        headerShadowVisible: false,
         headerTitleStyle: {
-          color: '#0F172A',
-          fontWeight: '700',
+          color: colors.text,
+          fontSize: 18,
+          fontWeight: '600',
         },
         tabBarIcon: ({ focused, color, size }) => {
           const iconName =
@@ -37,7 +46,7 @@ function MainTabs() {
               ? 'calendar'
               : 'calendar-outline';
 
-          return <Ionicons name={iconName} size={size} color={color} />;
+          return <Ionicons name={iconName} size={size - 2} color={color} />;
         },
       })}
     >
@@ -66,9 +75,15 @@ export default function AppNavigator() {
     <NavigationContainer>
       <RootStack.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: '#FFFFFF' },
-          headerTitleStyle: { color: '#0F172A', fontWeight: '700' },
-          headerTintColor: '#EA580C',
+          headerStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          headerTitleStyle: {
+            color: colors.text,
+            fontSize: 17,
+            fontWeight: '600',
+          },
+          headerTintColor: colors.accentText,
+          contentStyle: { backgroundColor: colors.bg },
         }}
       >
         <RootStack.Screen

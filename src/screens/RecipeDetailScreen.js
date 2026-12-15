@@ -3,10 +3,10 @@ import { useCallback, useState } from 'react';
 import {
   Alert,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -18,6 +18,7 @@ import {
   removeRecipeFromMenu,
   saveRecipeToDay,
 } from '../storage/menuStorage';
+import { colors, radius, spacing } from '../theme';
 
 export default function RecipeDetailScreen({ route }) {
   // Tarif, navigasyon parametresiyle gelir (global değişken yok)
@@ -74,76 +75,98 @@ export default function RecipeDetailScreen({ route }) {
     WEEK_DAYS.find((d) => d.key === savedDay)?.label || savedDay;
 
   return (
-    <ScrollView style={styles.container}>
-      <Image source={{ uri: recipe.image }} style={styles.image} />
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+    >
+      <View style={styles.imageWrap}>
+        <Image source={{ uri: recipe.image }} style={styles.image} />
+      </View>
+
       <View style={styles.body}>
+        <Text style={styles.cuisine}>{recipe.cuisine}</Text>
         <Text style={styles.title}>{recipe.name}</Text>
-        <Text style={styles.time}>{formatTotalTime(recipe)}</Text>
-        <Text style={styles.meta}>
-          {recipe.cuisine} · {recipe.difficulty}
+        <Text style={styles.subMeta}>
+          {formatTotalTime(recipe)} · {recipe.difficulty} · {recipe.servings}{' '}
+          kişilik
         </Text>
 
         {savedDay ? (
           <View style={styles.savedBox}>
-            <Text style={styles.savedBadgeText}>
-              Atanan gün: {savedDayLabel} ({savedDay})
+            <Text style={styles.savedLabel}>
+              Haftalık menüde · {savedDayLabel} ({savedDay})
             </Text>
             <View style={styles.actionRow}>
-              <TouchableOpacity
-                style={styles.secondaryButton}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}
                 onPress={() => setModalVisible(true)}
               >
                 <Text style={styles.secondaryButtonText}>Günü Değiştir</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.removeButton}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.removeButton,
+                  pressed && styles.pressed,
+                ]}
                 onPress={handleRemove}
               >
-                <Text style={styles.removeButtonText}>Kaydedilenlerden Çıkar</Text>
-              </TouchableOpacity>
+                <Text style={styles.removeButtonText}>Çıkar</Text>
+              </Pressable>
             </View>
           </View>
         ) : (
-          <TouchableOpacity
-            style={styles.saveButton}
+          <Pressable
+            style={({ pressed }) => [
+              styles.saveButton,
+              pressed && styles.pressed,
+            ]}
             onPress={() => setModalVisible(true)}
           >
             <Text style={styles.saveButtonText}>
-              Kaydet (Haftanın Gününe Ata)
+              Kaydet · Haftanın Gününe Ata
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Porsiyon</Text>
-          <Text style={styles.infoValue}>{recipe.servings} kişilik</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Hazırlık</Text>
-          <Text style={styles.infoValue}>{recipe.prepTimeMinutes} dk</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Pişirme</Text>
-          <Text style={styles.infoValue}>{recipe.cookTimeMinutes} dk</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Mutfak</Text>
-          <Text style={styles.infoValue}>{recipe.cuisine}</Text>
+        <View style={styles.statsBar}>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{recipe.prepTimeMinutes} dk</Text>
+            <Text style={styles.statLabel}>Hazırlık</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{recipe.cookTimeMinutes} dk</Text>
+            <Text style={styles.statLabel}>Pişirme</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{recipe.servings}</Text>
+            <Text style={styles.statLabel}>Porsiyon</Text>
+          </View>
         </View>
 
         <Text style={styles.sectionTitle}>Malzemeler</Text>
-        {(recipe.ingredients || []).map((ingredient, index) => (
-          <Text key={`${index}-${ingredient}`} style={styles.listItem}>
-            • {ingredient}
-          </Text>
-        ))}
+        <View style={styles.sectionList}>
+          {(recipe.ingredients || []).map((ingredient, index) => (
+            <View key={`${index}-${ingredient}`} style={styles.ingredientRow}>
+              <View style={styles.bullet} />
+              <Text style={styles.listItem}>{ingredient}</Text>
+            </View>
+          ))}
+        </View>
 
         <Text style={styles.sectionTitle}>Yapılışı</Text>
-        {(recipe.instructions || []).map((step, index) => (
-          <Text key={`${index}-${step}`} style={styles.listItem}>
-            {index + 1}. {step}
-          </Text>
-        ))}
+        <View style={styles.sectionList}>
+          {(recipe.instructions || []).map((step, index) => (
+            <View key={`${index}-${step}`} style={styles.stepRow}>
+              <Text style={styles.stepNumber}>{index + 1}</Text>
+              <Text style={styles.listItem}>{step}</Text>
+            </View>
+          ))}
+        </View>
       </View>
 
       <DayPickerModal
@@ -157,85 +180,178 @@ export default function RecipeDetailScreen({ route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  image: { width: '100%', height: 240, backgroundColor: '#E2E8F0' },
-  body: { padding: 16, paddingBottom: 32 },
-  title: { fontSize: 22, fontWeight: '700', color: '#0F172A' },
-  time: { marginTop: 8, fontSize: 15, fontWeight: '600', color: '#C2410C' },
-  meta: { marginTop: 4, fontSize: 14, color: '#64748B', marginBottom: 14 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  scrollContent: {
+    paddingBottom: spacing.xl + 12,
+  },
+  imageWrap: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+  },
+  image: {
+    width: '100%',
+    height: 240,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+  },
+  body: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+  },
+  cuisine: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.accentText,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  title: {
+    marginTop: 4,
+    fontSize: 24,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.3,
+  },
+  subMeta: {
+    marginTop: 6,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+  },
   saveButton: {
-    backgroundColor: '#EA580C',
-    paddingVertical: 13,
-    borderRadius: 12,
+    backgroundColor: colors.accent,
+    paddingVertical: 14,
+    borderRadius: radius.md,
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   savedBox: {
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 16,
+    backgroundColor: colors.accentSoft,
+    borderRadius: radius.md,
+    padding: 14,
+    marginBottom: spacing.lg,
   },
-  savedBadgeText: {
+  savedLabel: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#9A3412',
+    fontWeight: '600',
+    color: colors.accentText,
     marginBottom: 10,
   },
   actionRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   secondaryButton: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EA580C',
+    backgroundColor: colors.surface,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
   },
   secondaryButtonText: {
-    color: '#EA580C',
+    color: colors.text,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   removeButton: {
-    flex: 1,
-    backgroundColor: '#DC2626',
+    paddingHorizontal: 18,
+    backgroundColor: colors.dangerSoft,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
   },
   removeButtonText: {
-    color: '#FFFFFF',
+    color: colors.danger,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  infoRow: {
+  statsBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    marginBottom: spacing.lg,
   },
-  infoLabel: { fontSize: 14, color: '#64748B' },
-  infoValue: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  sectionTitle: {
-    marginTop: 20,
-    marginBottom: 8,
-    fontSize: 18,
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 15,
     fontWeight: '700',
-    color: '#0F172A',
+    color: colors.text,
   },
-  listItem: { fontSize: 15, lineHeight: 22, color: '#334155', marginBottom: 6 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 16, color: '#64748B' },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  statDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: colors.border,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: colors.text,
+    marginBottom: 12,
+    marginTop: spacing.xs,
+  },
+  sectionList: {
+    marginBottom: spacing.lg,
+    gap: 10,
+  },
+  ingredientRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  bullet: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    marginTop: 8,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  stepNumber: {
+    width: 22,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.peach,
+    marginTop: 1,
+  },
+  listItem: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.text,
+  },
+  empty: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 15,
+    color: colors.textSecondary,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
 });

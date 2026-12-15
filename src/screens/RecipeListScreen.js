@@ -1,22 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
 import { fetchLunchRecipes, formatTotalTime } from '../api/recipesApi';
-
-const DIFFICULTY_STYLES = {
-  Easy: { backgroundColor: '#DCFCE7', color: '#166534' },
-  Medium: { backgroundColor: '#FEF3C7', color: '#92400E' },
-  Hard: { backgroundColor: '#FEE2E2', color: '#991B1B' },
-};
+import { colors, radius, spacing } from '../theme';
 
 export default function RecipeListScreen({ navigation }) {
   const [recipes, setRecipes] = useState([]);
@@ -49,47 +45,37 @@ export default function RecipeListScreen({ navigation }) {
       .includes(query)
   );
 
-  const renderRecipeCard = ({ item }) => {
-    const badgeColors = DIFFICULTY_STYLES[item.difficulty] || {
-      backgroundColor: '#E2E8F0',
-      color: '#334155',
-    };
+  const renderRecipeRow = ({ item }) => {
+    const dotColor = colors.difficulty[item.difficulty] || colors.textMuted;
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        activeOpacity={0.8}
+      <Pressable
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
         onPress={() => navigation.navigate('Detay', { recipe: item })}
       >
         <Image source={{ uri: item.image }} style={styles.thumbnail} />
-        <View style={styles.cardBody}>
+        <View style={styles.rowBody}>
           <Text style={styles.recipeName} numberOfLines={2}>
             {item.name}
           </Text>
           <View style={styles.metaRow}>
-            <View
-              style={[
-                styles.badge,
-                { backgroundColor: badgeColors.backgroundColor },
-              ]}
-            >
-              <Text style={[styles.badgeText, { color: badgeColors.color }]}>
-                {item.difficulty || 'Bilinmiyor'}
-              </Text>
-            </View>
-            <View style={styles.timeBadge}>
-              <Text style={styles.timeText}>{formatTotalTime(item)}</Text>
-            </View>
+            <View style={[styles.dot, { backgroundColor: dotColor }]} />
+            <Text style={styles.metaText}>
+              {item.difficulty || 'Bilinmiyor'}
+            </Text>
+            <Text style={styles.metaDivider}>·</Text>
+            <Text style={styles.timeText}>{formatTotalTime(item)}</Text>
           </View>
         </View>
-      </TouchableOpacity>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
     );
   };
 
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#EA580C" />
+        <ActivityIndicator size="large" color={colors.accent} />
         <Text style={styles.statusText}>Tarifler yükleniyor...</Text>
       </View>
     );
@@ -99,27 +85,54 @@ export default function RecipeListScreen({ navigation }) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>Bağlantı hatası: {error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadRecipes}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.retryButton,
+            pressed && styles.rowPressed,
+          ]}
+          onPress={loadRecipes}
+        >
           <Text style={styles.retryText}>Tekrar Dene</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.searchInput}
-        placeholder="Tarif ara..."
-        placeholderTextColor="#94A3B8"
-        value={search}
-        onChangeText={setSearch}
-        autoCorrect={false}
-      />
+      <View style={styles.searchWrap}>
+        <Ionicons
+          name="search-outline"
+          size={18}
+          color={colors.textMuted}
+          style={styles.searchIcon}
+        />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Tarif ara..."
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        {search.length > 0 && (
+          <Pressable
+            onPress={() => setSearch('')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Aramayı temizle"
+          >
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+
       <FlatList
         data={filteredRecipes}
         keyExtractor={(item) => String(item.id)}
-        renderItem={renderRecipeCard}
+        renderItem={renderRecipeRow}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
@@ -137,114 +150,122 @@ export default function RecipeListScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.bg,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+    paddingHorizontal: 14,
+    height: 44,
+  },
+  searchIcon: {
+    marginRight: spacing.sm,
   },
   searchInput: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    flex: 1,
     fontSize: 15,
-    color: '#0F172A',
+    color: colors.text,
   },
   listContent: {
-    padding: 16,
-    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xl,
   },
-  card: {
+  row: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 12,
     alignItems: 'center',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+    paddingVertical: 14,
+  },
+  rowPressed: {
+    opacity: 0.65,
   },
   thumbnail: {
     width: 84,
     height: 84,
-    borderRadius: 12,
-    backgroundColor: '#E2E8F0',
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
   },
-  cardBody: {
+  rowBody: {
     flex: 1,
-    marginLeft: 12,
-    justifyContent: 'space-between',
-    gap: 10,
+    marginLeft: spacing.md,
+    marginRight: spacing.sm,
+    gap: 8,
   },
   recipeName: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
+    fontWeight: '600',
+    color: colors.text,
+    lineHeight: 22,
+    letterSpacing: -0.2,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
+    gap: 6,
   },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: radius.full,
   },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+  metaText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
-  timeBadge: {
-    backgroundColor: '#FFF7ED',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  metaDivider: {
+    fontSize: 13,
+    color: colors.textMuted,
   },
   timeText: {
-    fontSize: 12,
+    fontSize: 13,
+    color: colors.peach,
     fontWeight: '600',
-    color: '#C2410C',
+  },
+  separator: {
+    height: 1,
+    backgroundColor: colors.border,
   },
   center: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
   statusText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textSecondary,
   },
   errorText: {
     fontSize: 14,
-    color: '#DC2626',
+    color: colors.danger,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
   retryButton: {
-    backgroundColor: '#EA580C',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: radius.md,
   },
   retryText: {
-    color: '#FFFFFF',
+    color: colors.surface,
+    fontSize: 14,
     fontWeight: '600',
   },
   emptySearch: {
-    paddingVertical: 40,
+    paddingVertical: 48,
     alignItems: 'center',
   },
   emptySearchText: {
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textSecondary,
     textAlign: 'center',
   },
 });
